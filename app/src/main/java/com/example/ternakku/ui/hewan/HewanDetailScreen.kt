@@ -18,13 +18,17 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -48,9 +52,20 @@ import com.example.ternakku.util.parseTanggal
 fun HewanDetailScreen(
     onBack: () -> Unit,
     onEditClick: (Int) -> Unit,
+    snackbarMessage: String?,        // pesan dari layar lain (misal "Perubahan ... disimpan")
+    onSnackbarShown: () -> Unit,
     viewModel: HewanDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Tampilkan pesan sekali, lalu hapus supaya tidak muncul lagi.
+    LaunchedEffect(snackbarMessage) {
+        snackbarMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            onSnackbarShown()
+        }
+    }
 
     // Muat data setiap layar tampil, jadi setelah edit datanya langsung terbaru.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -71,6 +86,7 @@ fun HewanDetailScreen(
                 ),
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
             when (val state = uiState) {

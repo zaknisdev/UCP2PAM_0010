@@ -88,10 +88,17 @@ fun AppNavHost(sessionManager: SessionManager) {
         composable(
             route = Routes.HEWAN_DETAIL,
             arguments = listOf(navArgument("id") { type = NavType.IntType }),
-        ) {
+        ) { entry ->
+            // Pesan dari layar edit (dikirim lewat savedStateHandle entry ini).
+            val snackbarMessage by entry.savedStateHandle
+                .getStateFlow<String?>(Routes.KEY_SNACKBAR, null)
+                .collectAsState()
+
             HewanDetailScreen(
                 onBack = { navController.popBackStack() },
                 onEditClick = { id -> navController.navigate(Routes.hewanEdit(id)) },
+                snackbarMessage = snackbarMessage,
+                onSnackbarShown = { entry.savedStateHandle[Routes.KEY_SNACKBAR] = null },
             )
         }
 
@@ -112,7 +119,17 @@ fun AppNavHost(sessionManager: SessionManager) {
             route = Routes.HEWAN_EDIT,
             arguments = listOf(navArgument("id") { type = NavType.IntType }),
         ) {
-            HewanEditScreen(onBack = { navController.popBackStack() })
+            HewanEditScreen(
+                onBack = { navController.popBackStack() },
+                onSaved = { message ->
+                    // Titip pesan ke layar detail, lalu kembali ke sana.
+                    // Detail memuat ulang datanya sendiri saat ON_RESUME.
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(Routes.KEY_SNACKBAR, message)
+                    navController.popBackStack()
+                },
+            )
         }
     }
 }
