@@ -1,0 +1,108 @@
+package com.example.ternakku.ui.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.ternakku.data.local.SessionManager
+import com.example.ternakku.data.local.SessionState
+import com.example.ternakku.ui.auth.LoginScreen
+import com.example.ternakku.ui.auth.RegisterScreen
+import com.example.ternakku.ui.hewan.HewanDetailScreen
+import com.example.ternakku.ui.hewan.HewanFormScreen
+import com.example.ternakku.ui.hewan.HewanListScreen
+
+@Composable
+fun AppNavHost(sessionManager: SessionManager) {
+    val session by sessionManager.sessionState.collectAsState()
+
+    // Tunggu DataStore selesai dibaca supaya tidak sempat menampilkan layar yang salah.
+    if (session is SessionState.Loading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val navController = rememberNavController()
+    val isLoggedIn = session is SessionState.LoggedIn
+
+    // Layar awal ditentukan sekali saat NavHost pertama kali dibuat.
+    val startDestination = remember { if (isLoggedIn) Routes.HEWAN_LIST else Routes.LOGIN }
+
+    // Saat status sesi berubah (login / logout / token kadaluarsa), pindah layar.
+    LaunchedEffect(isLoggedIn) {
+        val currentRoute = navController.currentDestination?.route ?: return@LaunchedEffect
+        val onAuthScreen = currentRoute == Routes.LOGIN || currentRoute == Routes.REGISTER
+
+        if (isLoggedIn && onAuthScreen) {
+            navController.navigateAndClearBackStack(Routes.HEWAN_LIST)
+        } else if (!isLoggedIn && !onAuthScreen) {
+            navController.navigateAndClearBackStack(Routes.LOGIN)
+        }
+    }
+
+    NavHost(navController = navController, startDestination = startDestination) {
+
+        composable(Routes.LOGIN) {
+            LoginScreen(
+                onRegisterClick = { navController.navigate(Routes.REGISTER) },
+            )
+        }
+
+        composable(Routes.REGISTER) {
+            RegisterScreen(
+                onLoginClick = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.HEWAN_LIST) {
+            HewanListScreen(
+                onHewanClick = { id -> navController.navigate(Routes.hewanDetail(id)) },
+                onAddClick = { navController.navigate(Routes.HEWAN_ADD) },
+            )
+        }
+
+        composable(
+            route = Routes.HEWAN_DETAIL,
+            arguments = listOf(navArgument("id") { type = NavType.IntType }),
+        ) {
+            HewanDetailScreen(
+                onBack = { navController.popBackStack() },
+                onEditClick = { id -> navController.navigate(Routes.hewanEdit(id)) },
+            )
+        }
+
+        composable(Routes.HEWAN_ADD) {
+            HewanFormScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Routes.HEWAN_EDIT,
+            arguments = listOf(navArgument("id") { type = NavType.IntType }),
+        ) {
+            HewanFormScreen(onBack = { navController.popBackStack() })
+        }
+    }
+}
+
+// Pindah ke route tujuan dan hapus semua layar sebelumnya dari back stack,
+// jadi tombol back tidak bisa kembali ke layar login / data lama.
+private fun NavHostController.navigateAndClearBackStack(route: String) {
+    navigate(route) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
+}
