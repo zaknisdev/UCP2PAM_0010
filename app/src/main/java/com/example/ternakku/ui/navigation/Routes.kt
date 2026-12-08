@@ -12,4 +12,7 @@ object Routes {
     // Membuat route lengkap dengan id, misal hewan_detail/5
     fun hewanDetail(id: Int) = "hewan_detail/$id"
     fun hewanEdit(id: Int) = "hewan_edit/$id"
+
+    // Kunci savedStateHandle untuk mengirim pesan snackbar ke layar sebelumnya.
+    const val KEY_SNACKBAR = "snackbar_message"
 }

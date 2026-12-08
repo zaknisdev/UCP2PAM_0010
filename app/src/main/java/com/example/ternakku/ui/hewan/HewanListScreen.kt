@@ -19,13 +19,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -46,10 +50,21 @@ import com.example.ternakku.util.formatRupiah
 fun HewanListScreen(
     onHewanClick: (Int) -> Unit,
     onAddClick: () -> Unit,
+    snackbarMessage: String?,        // pesan dari layar lain (misal "... berhasil ditambahkan")
+    onSnackbarShown: () -> Unit,
     viewModel: HewanListViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Tampilkan pesan sekali, lalu hapus supaya tidak muncul lagi.
+    LaunchedEffect(snackbarMessage) {
+        snackbarMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            onSnackbarShown()
+        }
+    }
 
     // Muat data setiap layar ini tampil lagi (pertama kali, atau kembali dari
     // tambah/edit/detail), jadi list selalu sinkron dengan server.
@@ -67,6 +82,7 @@ fun HewanListScreen(
                 ),
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onAddClick) {
                 Text("+ Tambah Hewan")

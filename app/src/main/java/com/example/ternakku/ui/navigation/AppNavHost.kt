@@ -20,8 +20,9 @@ import com.example.ternakku.data.local.SessionManager
 import com.example.ternakku.data.local.SessionState
 import com.example.ternakku.ui.auth.LoginScreen
 import com.example.ternakku.ui.auth.RegisterScreen
+import com.example.ternakku.ui.hewan.HewanAddScreen
 import com.example.ternakku.ui.hewan.HewanDetailScreen
-import com.example.ternakku.ui.hewan.HewanFormScreen
+import com.example.ternakku.ui.hewan.HewanEditScreen
 import com.example.ternakku.ui.hewan.HewanListScreen
 
 @Composable
@@ -70,10 +71,17 @@ fun AppNavHost(sessionManager: SessionManager) {
             )
         }
 
-        composable(Routes.HEWAN_LIST) {
+        composable(Routes.HEWAN_LIST) { entry ->
+            // Pesan dari layar tambah (dikirim lewat savedStateHandle entry ini).
+            val snackbarMessage by entry.savedStateHandle
+                .getStateFlow<String?>(Routes.KEY_SNACKBAR, null)
+                .collectAsState()
+
             HewanListScreen(
                 onHewanClick = { id -> navController.navigate(Routes.hewanDetail(id)) },
                 onAddClick = { navController.navigate(Routes.HEWAN_ADD) },
+                snackbarMessage = snackbarMessage,
+                onSnackbarShown = { entry.savedStateHandle[Routes.KEY_SNACKBAR] = null },
             )
         }
 
@@ -88,14 +96,23 @@ fun AppNavHost(sessionManager: SessionManager) {
         }
 
         composable(Routes.HEWAN_ADD) {
-            HewanFormScreen(onBack = { navController.popBackStack() })
+            HewanAddScreen(
+                onBack = { navController.popBackStack() },
+                onSaved = { message ->
+                    // Titip pesan ke layar daftar, lalu kembali ke sana.
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(Routes.KEY_SNACKBAR, message)
+                    navController.popBackStack()
+                },
+            )
         }
 
         composable(
             route = Routes.HEWAN_EDIT,
             arguments = listOf(navArgument("id") { type = NavType.IntType }),
         ) {
-            HewanFormScreen(onBack = { navController.popBackStack() })
+            HewanEditScreen(onBack = { navController.popBackStack() })
         }
     }
 }

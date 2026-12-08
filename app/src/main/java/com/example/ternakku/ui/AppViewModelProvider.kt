@@ -8,8 +8,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.ternakku.TernakApp
 import com.example.ternakku.ui.auth.LoginViewModel
 import com.example.ternakku.ui.auth.RegisterViewModel
+import com.example.ternakku.ui.hewan.HewanAddViewModel
 import com.example.ternakku.ui.hewan.HewanDetailViewModel
-import com.example.ternakku.ui.hewan.HewanFormViewModel
+import com.example.ternakku.ui.hewan.HewanEditViewModel
 import com.example.ternakku.ui.hewan.HewanListViewModel
 
 // Factory untuk semua ViewModel: repository diambil dari AppContainer.
@@ -19,7 +20,8 @@ object AppViewModelProvider {
         initializer { RegisterViewModel(container().authRepository) }
         initializer { HewanListViewModel(container().hewanRepository) }
         initializer { HewanDetailViewModel(createSavedStateHandle(), container().hewanRepository) }
-        initializer { HewanFormViewModel(createSavedStateHandle(), container().hewanRepository) }
+        initializer { HewanAddViewModel(container().hewanRepository) }
+        initializer { HewanEditViewModel(createSavedStateHandle(), container().hewanRepository) }
     }
 }
 
