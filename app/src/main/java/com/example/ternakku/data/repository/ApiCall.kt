@@ -8,15 +8,19 @@ import java.io.IOException
 
 private val errorJson = Json { ignoreUnknownKeys = true }
 
+// Error dari server, membawa kode HTTP (mis. 404) supaya ViewModel bisa membedakannya.
+class ApiException(message: String, val code: Int) : Exception(message)
+
 // Menjalankan pemanggilan API dan membungkus hasilnya ke Result.
 // Sukses -> Result.success(data), gagal -> Result.failure(Exception(pesan)).
+// Jika server membalas error, exception-nya ApiException (berisi kode HTTP).
 suspend fun <T> apiCall(block: suspend () -> T): Result<T> {
     return try {
         Result.success(block())
     } catch (e: CancellationException) {
         throw e // coroutine dibatalkan, jangan dianggap error
     } catch (e: HttpException) {
-        Result.failure(Exception(parseError(e)))
+        Result.failure(ApiException(parseError(e), e.code()))
     } catch (e: IOException) {
         Result.failure(Exception("Tidak dapat terhubung ke server"))
     } catch (e: Exception) {
