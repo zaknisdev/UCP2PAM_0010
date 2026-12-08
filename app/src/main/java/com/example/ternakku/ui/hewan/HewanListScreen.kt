@@ -12,16 +12,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -32,7 +37,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -58,6 +65,8 @@ fun HewanListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val query by viewModel.query.collectAsState()
+    val statusFilter by viewModel.statusFilter.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Tampilkan pesan sekali, lalu hapus supaya tidak muncul lagi.
@@ -99,24 +108,78 @@ fun HewanListScreen(
             }
         },
     ) { innerPadding ->
-        // Tarik layar ke bawah untuk memuat ulang.
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = viewModel::refresh,
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when (val state = uiState) {
-                is HewanListUiState.Loading -> LoadingView()
-                is HewanListUiState.Error -> ErrorView(state.message, onRetry = viewModel::loadHewan)
-                is HewanListUiState.Success -> {
-                    if (state.hewan.isEmpty()) {
-                        EmptyView()
-                    } else {
-                        HewanList(state.hewan, onHewanClick)
+            // Cari & filter hanya tampil jika server sudah punya data.
+            val state = uiState
+            if (state is HewanListUiState.Success && !state.isDataEmpty) {
+                SearchAndFilter(
+                    query = query,
+                    onQueryChange = viewModel::onQueryChange,
+                    statusFilter = statusFilter,
+                    onStatusFilterChange = viewModel::onStatusFilterChange,
+                )
+            }
+
+            // Tarik layar ke bawah untuk memuat ulang.
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                when (state) {
+                    is HewanListUiState.Loading -> LoadingView()
+                    is HewanListUiState.Error -> ErrorView(state.message, onRetry = viewModel::loadHewan)
+                    is HewanListUiState.Success -> when {
+                        state.isDataEmpty -> EmptyView()                      // server belum punya data
+                        state.hewan.isEmpty() -> NotFoundView(                // ada data, tapi tidak cocok
+                            onReset = viewModel::resetFilter,
+                        )
+                        else -> HewanList(state.hewan, onHewanClick)
                     }
                 }
+            }
+        }
+    }
+}
+
+// Kolom pencarian (nama/jenis) + FilterChip status.
+@Composable
+private fun SearchAndFilter(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    statusFilter: StatusFilter,
+    onStatusFilterChange: (StatusFilter) -> Unit,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text("Cari nama atau jenis hewan") },
+            singleLine = true,
+            trailingIcon = if (query.isNotEmpty()) {
+                { TextButton(onClick = { onQueryChange("") }) { Text("Hapus") } }
+            } else {
+                null
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusFilter.entries.forEach { filter ->
+                FilterChip(
+                    selected = filter == statusFilter,
+                    onClick = { onStatusFilterChange(filter) },
+                    label = { Text(filter.label) },
+                )
             }
         }
     }
@@ -180,6 +243,16 @@ private fun EmptyView() {
         title = "Belum ada data hewan",
         message = "Tekan tombol Tambah Hewan untuk menambahkan hewan pertama.",
     )
+}
+
+@Composable
+private fun NotFoundView(onReset: () -> Unit) {
+    MessageView(
+        title = "Hewan tidak ditemukan",
+        message = "Tidak ada hewan yang cocok dengan pencarian atau filter status.",
+    ) {
+        Button(onClick = onReset) { Text("Reset Pencarian") }
+    }
 }
 
 @Composable
