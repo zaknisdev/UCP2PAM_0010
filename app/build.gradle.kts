@@ -61,4 +61,7 @@ dependencies {
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
+
+    // Unit test JVM (app/src/test)
+    testImplementation(libs.junit)
 }
