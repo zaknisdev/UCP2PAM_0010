@@ -1,0 +1,16 @@
+package com.example.ternakku.ui.hewan
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import com.example.ternakku.data.repository.HewanRepository
+
+class HewanDetailViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val hewanRepository: HewanRepository,
+) : ViewModel() {
+
+    // Diambil dari argumen route hewan_detail/{id}
+    val hewanId: Int = checkNotNull(savedStateHandle["id"])
+
+    // TODO: state detail hewan dan fungsi hapus
+}
