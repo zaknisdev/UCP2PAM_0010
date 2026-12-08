@@ -16,12 +16,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val container = (application as TernakApp).container
-
         setContent {
             TernakKUTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    AppNavHost(sessionManager = container.sessionManager)
+                    AppNavHost()
                 }
             }
         }

@@ -16,7 +16,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.ternakku.data.local.SessionManager
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ternakku.ui.AppViewModelProvider
 import com.example.ternakku.data.local.SessionState
 import com.example.ternakku.ui.auth.LoginScreen
 import com.example.ternakku.ui.auth.RegisterScreen
@@ -26,8 +27,10 @@ import com.example.ternakku.ui.hewan.HewanEditScreen
 import com.example.ternakku.ui.hewan.HewanListScreen
 
 @Composable
-fun AppNavHost(sessionManager: SessionManager) {
-    val session by sessionManager.sessionState.collectAsState()
+fun AppNavHost(
+    sessionViewModel: SessionViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val session by sessionViewModel.sessionState.collectAsState()
 
     // Tunggu DataStore selesai dibaca supaya tidak sempat menampilkan layar yang salah.
     if (session is SessionState.Loading) {

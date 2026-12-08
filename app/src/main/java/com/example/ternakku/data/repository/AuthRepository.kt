@@ -6,6 +6,7 @@ import com.example.ternakku.data.model.LoginRequest
 import com.example.ternakku.data.model.RegisterRequest
 import com.example.ternakku.data.remote.ApiService
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 
 class AuthRepository(
@@ -24,6 +25,9 @@ class AuthRepository(
             val response = api.register(RegisterRequest(username, email, password))
             response.message ?: "Registrasi berhasil"
         }
+
+    // Status sesi untuk navigasi (diamati lewat SessionViewModel).
+    val sessionState: StateFlow<SessionState> = sessionManager.sessionState
 
     // Logout manual: sesi dihapus TANPA tanda "sesi berakhir".
     suspend fun logout() {
