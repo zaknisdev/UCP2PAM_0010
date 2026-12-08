@@ -1,9 +1,11 @@
 package com.example.ternakku.di
 
 import android.content.Context
+import android.util.Log
 import com.example.ternakku.data.local.SessionManager
 import com.example.ternakku.data.remote.ApiService
 import com.example.ternakku.data.remote.AuthInterceptor
+import com.example.ternakku.data.remote.maskSecrets
 import com.example.ternakku.data.repository.AuthRepository
 import com.example.ternakku.data.repository.HewanRepository
 import kotlinx.coroutines.CoroutineScope
@@ -30,9 +32,12 @@ class AppContainer(context: Context) {
 
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(AuthInterceptor(sessionManager))
-        .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY // tampilkan request/respons di Logcat
-            redactHeader("Authorization")             // token tidak ikut tercetak
+        // Log request/respons ke Logcat, tapi password & token disamarkan.
+        .addInterceptor(HttpLoggingInterceptor { message ->
+            Log.d("OkHttp", maskSecrets(message))
+        }.apply {
+            level = HttpLoggingInterceptor.Level.BODY
+            redactHeader("Authorization")
         })
         .build()
 
