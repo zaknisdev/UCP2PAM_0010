@@ -1,23 +1,178 @@
 package com.example.ternakku.ui.hewan
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ternakku.data.model.Hewan
 import com.example.ternakku.ui.AppViewModelProvider
-import com.example.ternakku.ui.components.PlaceholderScreen
+import com.example.ternakku.ui.components.LoadingView
+import com.example.ternakku.ui.components.MessageView
+import com.example.ternakku.ui.components.StatusChip
+import com.example.ternakku.util.capitalizeFirst
+import com.example.ternakku.util.formatRupiah
+import com.example.ternakku.util.formatTanggal
+import com.example.ternakku.util.hitungUmur
+import com.example.ternakku.util.parseTanggal
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HewanDetailScreen(
     onBack: () -> Unit,
     onEditClick: (Int) -> Unit,
     viewModel: HewanDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    PlaceholderScreen(
-        title = "Detail Hewan",
-        description = "Detail hewan dengan id ${viewModel.hewanId} akan tampil di sini.",
-        onBack = onBack,
+    val uiState by viewModel.uiState.collectAsState()
+
+    // Muat data setiap layar tampil, jadi setelah edit datanya langsung terbaru.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.loadHewan()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Detail Hewan") },
+                navigationIcon = {
+                    TextButton(onClick = onBack) { Text("Kembali") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+        },
+    ) { innerPadding ->
+        Column(modifier = Modifier.padding(innerPadding)) {
+            when (val state = uiState) {
+                is HewanDetailUiState.Loading -> LoadingView()
+
+                is HewanDetailUiState.NotFound -> MessageView(
+                    title = "Hewan tidak ditemukan",
+                    message = "Data hewan dengan id ${viewModel.hewanId} tidak ada atau sudah dihapus.",
+                ) {
+                    Button(onClick = onBack) { Text("Kembali ke Daftar") }
+                }
+
+                is HewanDetailUiState.Error -> MessageView(
+                    title = "Gagal memuat data",
+                    message = state.message,
+                ) {
+                    Button(onClick = viewModel::loadHewan) { Text("Coba Lagi") }
+                }
+
+                is HewanDetailUiState.Success -> HewanDetailContent(
+                    hewan = state.hewan,
+                    onEditClick = { onEditClick(state.hewan.id) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HewanDetailContent(hewan: Hewan, onEditClick: () -> Unit) {
+    // tanggal_lahir boleh null di backend -> tampilkan "Belum diisi".
+    val tanggalLahir = parseTanggal(hewan.tanggalLahir)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Button(onClick = { onEditClick(viewModel.hewanId) }) { Text("Edit") }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                // Judul: nama + status
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = hewan.nama,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusChip(hewan.status)
+                }
+                Text(
+                    text = formatRupiah(hewan.harga),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(4.dp))
+
+                DetailRow("ID", hewan.id.toString())
+                DetailRow("Jenis", hewan.jenis.capitalizeFirst())
+                DetailRow("Status", hewan.status.capitalizeFirst())
+                DetailRow("Tanggal Lahir", tanggalLahir?.let { formatTanggal(it) } ?: "Belum diisi")
+                DetailRow("Umur", tanggalLahir?.let { hitungUmur(it) } ?: "Belum diisi")
+            }
+        }
+
+        Button(onClick = onEditClick, modifier = Modifier.fillMaxWidth()) {
+            Text("Edit")
+        }
+        // Fitur hapus belum dibuat, tombol sengaja dinonaktifkan.
+        OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+            Text("Hapus")
+        }
+    }
+}
+
+// Satu baris "Label ........ Nilai"
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+        )
     }
 }

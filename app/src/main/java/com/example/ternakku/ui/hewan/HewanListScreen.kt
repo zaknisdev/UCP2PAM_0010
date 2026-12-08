@@ -1,7 +1,6 @@
 package com.example.ternakku.ui.hewan
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,12 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -33,13 +29,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ternakku.data.model.Hewan
 import com.example.ternakku.ui.AppViewModelProvider
+import com.example.ternakku.ui.components.LoadingView
+import com.example.ternakku.ui.components.MessageView
 import com.example.ternakku.ui.components.StatusChip
 import com.example.ternakku.util.capitalizeFirst
 import com.example.ternakku.util.formatRupiah
@@ -150,13 +147,6 @@ private fun HewanCard(hewan: Hewan, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun LoadingView() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
-    }
-}
-
 // Tampilan kosong & error dibuat bisa di-scroll supaya pull to refresh tetap jalan.
 @Composable
 private fun EmptyView() {
@@ -169,38 +159,6 @@ private fun EmptyView() {
 @Composable
 private fun ErrorView(message: String, onRetry: () -> Unit) {
     MessageView(title = "Gagal memuat data", message = message) {
-        Spacer(Modifier.height(16.dp))
         Button(onClick = onRetry) { Text("Coba Lagi") }
-    }
-}
-
-@Composable
-private fun MessageView(
-    title: String,
-    message: String,
-    action: @Composable () -> Unit = {},
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        action()
     }
 }
