@@ -18,7 +18,7 @@ object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer { LoginViewModel(container().authRepository) }
         initializer { RegisterViewModel(container().authRepository) }
-        initializer { HewanListViewModel(container().hewanRepository) }
+        initializer { HewanListViewModel(container().hewanRepository, container().authRepository) }
         initializer { HewanDetailViewModel(createSavedStateHandle(), container().hewanRepository) }
         initializer { HewanAddViewModel(container().hewanRepository) }
         initializer { HewanEditViewModel(createSavedStateHandle(), container().hewanRepository) }

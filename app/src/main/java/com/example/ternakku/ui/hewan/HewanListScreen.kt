@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,7 +35,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -68,6 +72,7 @@ fun HewanListScreen(
     val query by viewModel.query.collectAsState()
     val statusFilter by viewModel.statusFilter.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
 
     // Tampilkan pesan sekali, lalu hapus supaya tidak muncul lagi.
     LaunchedEffect(snackbarMessage) {
@@ -95,9 +100,13 @@ fun HewanListScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Daftar Hewan") },
+                actions = {
+                    TextButton(onClick = { showLogoutDialog = true }) { Text("Keluar") }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             )
         },
@@ -146,6 +155,33 @@ fun HewanListScreen(
             }
         }
     }
+
+    if (showLogoutDialog) {
+        LogoutConfirmDialog(
+            onConfirm = {
+                showLogoutDialog = false
+                viewModel.logout()
+            },
+            onDismiss = { showLogoutDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun LogoutConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Keluar dari akun?") },
+        text = { Text("Kamu perlu masuk lagi untuk mengelola data hewan.") },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Keluar", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal") }
+        },
+    )
 }
 
 // Kolom pencarian (nama/jenis) + FilterChip status.

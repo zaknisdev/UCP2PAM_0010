@@ -3,6 +3,7 @@ package com.example.ternakku.ui.hewan
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ternakku.data.model.Hewan
+import com.example.ternakku.data.repository.AuthRepository
 import com.example.ternakku.data.repository.HewanRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +14,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class HewanListViewModel(private val hewanRepository: HewanRepository) : ViewModel() {
+class HewanListViewModel(
+    private val hewanRepository: HewanRepository,
+    private val authRepository: AuthRepository,
+) : ViewModel() {
 
     // 1. Data mentah dari server (semua hewan, belum difilter).
     private val _dataState = MutableStateFlow<HewanListUiState>(HewanListUiState.Loading)
@@ -61,6 +65,12 @@ class HewanListViewModel(private val hewanRepository: HewanRepository) : ViewMod
     fun resetFilter() {
         _query.value = ""
         _statusFilter.value = StatusFilter.SEMUA
+    }
+
+    // Logout manual: cukup hapus sesi. Pindah ke login TIDAK dilakukan di sini,
+    // AppNavHost yang mengamati status sesi akan pindah dan membersihkan back stack.
+    fun logout() {
+        viewModelScope.launch { authRepository.logout() }
     }
 
     // Dipanggil setiap layar tampil (ON_RESUME) dan dari tombol "Coba Lagi".
