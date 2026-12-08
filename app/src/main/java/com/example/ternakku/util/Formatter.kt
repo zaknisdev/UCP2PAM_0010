@@ -2,7 +2,9 @@ package com.example.ternakku.util
 
 import java.text.NumberFormat
 import java.time.LocalDate
+import java.time.Instant
 import java.time.Period
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
@@ -44,3 +46,13 @@ fun hitungUmur(tanggalLahir: LocalDate, hariIni: LocalDate = LocalDate.now()): S
         else -> "${umur.days} hari"
     }
 }
+
+// Format yang dikirim ke backend, contoh: 2023-03-15
+fun LocalDate.toApiString(): String = format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+
+// DatePicker Material 3 bekerja dengan milidetik UTC (tengah malam UTC).
+// Konversi juga harus pakai UTC; kalau pakai zona HP (WIB = UTC+7) tanggal bisa geser sehari.
+fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+fun utcMillisToLocalDate(millis: Long): LocalDate =
+    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
