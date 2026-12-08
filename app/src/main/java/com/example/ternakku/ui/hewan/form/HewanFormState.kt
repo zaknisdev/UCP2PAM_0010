@@ -31,15 +31,19 @@ data class HewanFormState(
     // Mengembalikan salinan form dengan pesan error terisi. Cek hasilnya lewat isValid.
     fun validate(hariIni: LocalDate = LocalDate.now()): HewanFormState {
         // toLongOrNull: teks bukan angka / terlalu panjang -> null, bukan crash.
-        val angkaHarga = harga.trim().toLongOrNull()
+        val hargaTeks = harga.trim()
+        val angkaHarga = hargaTeks.toLongOrNull()
+        val semuaDigit = hargaTeks.isNotEmpty() && hargaTeks.all { it.isDigit() }
 
         return copy(
             namaError = if (nama.isBlank()) "Nama hewan wajib diisi" else null,
             jenisError = if (jenis.isBlank()) "Jenis hewan wajib diisi" else null,
             hargaError = when {
                 harga.isBlank() -> "Harga wajib diisi"
-                angkaHarga == null -> "Harga harus berupa angka bulat"
-                angkaHarga !in 1..HARGA_MAKS -> "Harga harus antara 1 dan 2.147.483.647"
+                angkaHarga == null && semuaDigit -> "Harga terlalu besar (maks 2.147.483.647)"
+                angkaHarga == null -> "Harga harus berupa angka bulat tanpa titik/koma"
+                angkaHarga > HARGA_MAKS -> "Harga terlalu besar (maks 2.147.483.647)"
+                angkaHarga < 1 -> "Harga minimal 1"
                 else -> null
             },
             tanggalLahirError = if (tanggalLahir != null && tanggalLahir.isAfter(hariIni)) {
