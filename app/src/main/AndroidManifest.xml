@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17+ (API 37): akses ke alamat jaringan lokal (10.0.2.2) butuh izin ini,
+         tanpa izin koneksi ke backend ditahan sampai timeout. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
         android:name=".TernakApp"
