@@ -1,6 +1,7 @@
 const express = require('express');
 const { connectDB, db } = require('./models');
 const routes = require('./routes/v1');
+const { notFound, errorHandler } = require('./middlewares/error.middleware');
 require('dotenv').config();
 
 const app = express();
@@ -25,6 +26,8 @@ app.get('/health', async (req, res) => {
   }
 });
 app.use('/api/v1', routes);
+app.use(notFound);
+app.use(errorHandler);
 connectDB();
 
 const PORT = process.env.PORT;

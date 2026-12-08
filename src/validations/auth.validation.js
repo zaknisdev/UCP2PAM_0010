@@ -1,5 +1,15 @@
 const { body } = require('express-validator');
 
+// Email hanya di-trim + lowercase (tidak pakai normalizeEmail, karena
+// normalizeEmail menghapus titik di alamat gmail sehingga email tersimpan
+// berbeda dengan yang diketik user saat login).
+const email = () =>
+  body('email')
+    .isString().withMessage('Format email salah').bail()
+    .trim()
+    .toLowerCase()
+    .isEmail().withMessage('Format email salah');
+
 exports.register = [
   body('username')
     .trim()
@@ -11,6 +21,11 @@ exports.register = [
       }
       return true;
     }),
-  body('email').isEmail().withMessage('Format email salah').normalizeEmail(),
+  email(),
   body('password').isLength({ min: 8 }).withMessage('Password minimal 8 karakter'),
+];
+
+exports.login = [
+  email(),
+  body('password').isString().notEmpty().withMessage('Password wajib diisi'),
 ];
