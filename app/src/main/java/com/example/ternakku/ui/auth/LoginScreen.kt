@@ -39,7 +39,18 @@ fun LoginScreen(
     viewModel: LoginViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val sessionExpired by viewModel.sessionExpired.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Keluar karena token kadaluarsa -> beri tahu user sekali.
+    // Tanda dihapus SETELAH snackbar selesai; kalau dihapus duluan, effect ini
+    // langsung dibatalkan (key berubah) dan snackbar ikut hilang.
+    LaunchedEffect(sessionExpired) {
+        if (sessionExpired) {
+            snackbarHostState.showSnackbar("Sesi berakhir, silakan masuk kembali")
+            viewModel.sessionExpiredMessageShown()
+        }
+    }
 
     // Error dari backend -> tampilkan snackbar sekali, lalu hapus dari state.
     LaunchedEffect(uiState.errorMessage) {

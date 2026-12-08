@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ternakku.data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -14,6 +16,14 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    // true -> tampilkan "Sesi berakhir" (hanya jika keluar karena token ditolak, bukan logout manual).
+    val sessionExpired: StateFlow<Boolean> = authRepository.isSessionExpired
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun sessionExpiredMessageShown() {
+        viewModelScope.launch { authRepository.clearSessionExpired() }
+    }
 
     // Setiap input berubah, error field itu dihapus.
     fun onEmailChange(value: String) {

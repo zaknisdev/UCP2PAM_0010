@@ -25,10 +25,13 @@ class AuthInterceptor(private val sessionManager: SessionManager) : Interceptor 
 
         val response = chain.proceed(request)
 
-        // 2. Endpoint hewan membalas 401/403 -> token tidak berlaku, hapus sesi.
+        // 2. Endpoint hewan membalas 401/403 -> token tidak berlaku, hapus sesi + tandai "berakhir".
         //    401 dari auth/login TIDAK dihapus karena artinya password salah.
-        if (isHewanEndpoint && (response.code == 401 || response.code == 403)) {
-            runBlocking { sessionManager.clearSession() }
+        //    Cek token masih sama: kalau user sudah logout manual saat request ini berjalan,
+        //    jangan sampai muncul pesan sesi berakhir.
+        val tokenDitolak = response.code == 401 || response.code == 403
+        if (isHewanEndpoint && tokenDitolak && token != null && sessionManager.currentToken() == token) {
+            runBlocking { sessionManager.clearSession(expired = true) }
         }
         return response
     }

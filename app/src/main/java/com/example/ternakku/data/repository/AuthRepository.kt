@@ -1,9 +1,12 @@
 package com.example.ternakku.data.repository
 
 import com.example.ternakku.data.local.SessionManager
+import com.example.ternakku.data.local.SessionState
 import com.example.ternakku.data.model.LoginRequest
 import com.example.ternakku.data.model.RegisterRequest
 import com.example.ternakku.data.remote.ApiService
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class AuthRepository(
     private val api: ApiService,
@@ -22,7 +25,17 @@ class AuthRepository(
             response.message ?: "Registrasi berhasil"
         }
 
+    // Logout manual: sesi dihapus TANPA tanda "sesi berakhir".
     suspend fun logout() {
-        sessionManager.clearSession()
+        sessionManager.clearSession(expired = false)
+    }
+
+    // true jika baru saja keluar karena token ditolak server.
+    val isSessionExpired: Flow<Boolean> = sessionManager.sessionState.map { state ->
+        (state as? SessionState.LoggedOut)?.sessionExpired == true
+    }
+
+    suspend fun clearSessionExpired() {
+        sessionManager.clearSessionExpired()
     }
 }

@@ -33,6 +33,9 @@ Screen (Compose) -> ViewModel -> Repository -> ApiService (Retrofit)
 ## Sesi
 - Token JWT disimpan di DataStore lewat `data/local/SessionManager`.
 - Status sesi berupa `StateFlow<SessionState>`: `Loading`, `LoggedOut`, `LoggedIn`.
+- `LoggedOut(sessionExpired)`: `true` hanya jika sesi dihapus `AuthInterceptor`
+  (token ditolak 401/403) -> layar login menampilkan "Sesi berakhir" sekali.
+  Logout manual memanggil `clearSession()` biasa, **tanpa** pesan tersebut.
 
 ## Navigasi (Navigation Compose)
 Route: `login`, `register`, `hewan_list`, `hewan_detail/{id}`, `hewan_add`,
