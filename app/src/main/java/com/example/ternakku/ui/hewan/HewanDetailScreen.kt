@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,9 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -54,10 +60,30 @@ fun HewanDetailScreen(
     onEditClick: (Int) -> Unit,
     snackbarMessage: String?,        // pesan dari layar lain (misal "Perubahan ... disimpan")
     onSnackbarShown: () -> Unit,
+    onDeleted: (id: Int, message: String) -> Unit,
     viewModel: HewanDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val isDeleting by viewModel.isDeleting.collectAsState()
+    val deleteError by viewModel.deleteError.collectAsState()
+    val deletedMessage by viewModel.deletedMessage.collectAsState()
+
     val snackbarHostState = remember { SnackbarHostState() }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+
+    // Gagal hapus -> tutup dialog, tetap di detail, tampilkan error.
+    LaunchedEffect(deleteError) {
+        deleteError?.let { message ->
+            showDeleteDialog = false
+            snackbarHostState.showSnackbar(message)
+            viewModel.deleteErrorShown()
+        }
+    }
+
+    // Sukses hapus -> kembali ke daftar (pesan & id dititip lewat NavHost).
+    LaunchedEffect(deletedMessage) {
+        deletedMessage?.let { message -> onDeleted(viewModel.hewanId, message) }
+    }
 
     // Tampilkan pesan sekali, lalu hapus supaya tidak muncul lagi.
     LaunchedEffect(snackbarMessage) {
@@ -106,17 +132,35 @@ fun HewanDetailScreen(
                     Button(onClick = viewModel::loadHewan) { Text("Coba Lagi") }
                 }
 
-                is HewanDetailUiState.Success -> HewanDetailContent(
-                    hewan = state.hewan,
-                    onEditClick = { onEditClick(state.hewan.id) },
-                )
+                is HewanDetailUiState.Success -> {
+                    HewanDetailContent(
+                        hewan = state.hewan,
+                        isDeleting = isDeleting,
+                        onEditClick = { onEditClick(state.hewan.id) },
+                        onDeleteClick = { showDeleteDialog = true },
+                    )
+
+                    if (showDeleteDialog) {
+                        DeleteConfirmDialog(
+                            namaHewan = state.hewan.nama,
+                            isDeleting = isDeleting,
+                            onConfirm = viewModel::hapus,
+                            onDismiss = { showDeleteDialog = false },
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HewanDetailContent(hewan: Hewan, onEditClick: () -> Unit) {
+private fun HewanDetailContent(
+    hewan: Hewan,
+    isDeleting: Boolean,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+) {
     // tanggal_lahir boleh null di backend -> tampilkan "Belum diisi".
     val tanggalLahir = parseTanggal(hewan.tanggalLahir)
 
@@ -161,14 +205,47 @@ private fun HewanDetailContent(hewan: Hewan, onEditClick: () -> Unit) {
             }
         }
 
-        Button(onClick = onEditClick, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onEditClick, enabled = !isDeleting, modifier = Modifier.fillMaxWidth()) {
             Text("Edit")
         }
-        // Fitur hapus belum dibuat, tombol sengaja dinonaktifkan.
-        OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = onDeleteClick,
+            enabled = !isDeleting,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.error,
+            ),
+        ) {
             Text("Hapus")
         }
     }
+}
+
+// Dialog konfirmasi hapus. Selama isDeleting, semua tombol nonaktif
+// dan dialog tidak bisa ditutup supaya tidak terhapus dobel.
+@Composable
+private fun DeleteConfirmDialog(
+    namaHewan: String,
+    isDeleting: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isDeleting) onDismiss() },
+        title = { Text("Hapus Hewan?") },
+        text = { Text("Data \"$namaHewan\" akan dihapus permanen dan tidak bisa dikembalikan.") },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = !isDeleting) {
+                Text(
+                    text = if (isDeleting) "Menghapus..." else "Hapus",
+                    color = if (isDeleting) Color.Unspecified else MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isDeleting) { Text("Batal") }
+        },
+    )
 }
 
 // Satu baris "Label ........ Nilai"

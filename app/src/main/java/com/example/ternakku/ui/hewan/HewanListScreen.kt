@@ -52,6 +52,8 @@ fun HewanListScreen(
     onAddClick: () -> Unit,
     snackbarMessage: String?,        // pesan dari layar lain (misal "... berhasil ditambahkan")
     onSnackbarShown: () -> Unit,
+    deletedHewanId: Int?,            // id hewan yang baru dihapus di layar detail
+    onDeletedHandled: () -> Unit,
     viewModel: HewanListViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -63,6 +65,14 @@ fun HewanListScreen(
         snackbarMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
             onSnackbarShown()
+        }
+    }
+
+    // Hewan yang baru dihapus langsung dibuang dari list.
+    LaunchedEffect(deletedHewanId) {
+        deletedHewanId?.let { id ->
+            viewModel.removeHewan(id)
+            onDeletedHandled()
         }
     }
 

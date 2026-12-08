@@ -15,4 +15,7 @@ object Routes {
 
     // Kunci savedStateHandle untuk mengirim pesan snackbar ke layar sebelumnya.
     const val KEY_SNACKBAR = "snackbar_message"
+
+    // Kunci savedStateHandle berisi id hewan yang baru dihapus (untuk layar daftar).
+    const val KEY_DELETED_ID = "deleted_hewan_id"
 }

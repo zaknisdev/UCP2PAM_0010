@@ -45,5 +45,33 @@ class HewanDetailViewModel(
         }
     }
 
-    // TODO: fungsi hapus hewan
+    // ---------- Hapus ----------
+
+    private val _isDeleting = MutableStateFlow(false)
+    val isDeleting: StateFlow<Boolean> = _isDeleting.asStateFlow()
+
+    // Gagal hapus -> snackbar di layar detail.
+    private val _deleteError = MutableStateFlow<String?>(null)
+    val deleteError: StateFlow<String?> = _deleteError.asStateFlow()
+
+    // Sukses hapus -> berisi pesan, screen lalu kembali ke daftar.
+    private val _deletedMessage = MutableStateFlow<String?>(null)
+    val deletedMessage: StateFlow<String?> = _deletedMessage.asStateFlow()
+
+    fun hapus() {
+        if (_isDeleting.value) return // cegah hapus dobel
+        val nama = (_uiState.value as? HewanDetailUiState.Success)?.hewan?.nama ?: "Hewan"
+
+        _isDeleting.value = true
+        viewModelScope.launch {
+            hewanRepository.delete(hewanId)
+                .onSuccess { _deletedMessage.value = "$nama berhasil dihapus" }
+                .onFailure { e -> _deleteError.value = e.message ?: "Gagal menghapus hewan" }
+            _isDeleting.value = false
+        }
+    }
+
+    fun deleteErrorShown() {
+        _deleteError.value = null
+    }
 }

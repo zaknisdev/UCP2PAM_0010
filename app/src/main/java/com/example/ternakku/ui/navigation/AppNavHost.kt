@@ -76,12 +76,18 @@ fun AppNavHost(sessionManager: SessionManager) {
             val snackbarMessage by entry.savedStateHandle
                 .getStateFlow<String?>(Routes.KEY_SNACKBAR, null)
                 .collectAsState()
+            // id hewan yang baru dihapus dari layar detail.
+            val deletedHewanId by entry.savedStateHandle
+                .getStateFlow<Int?>(Routes.KEY_DELETED_ID, null)
+                .collectAsState()
 
             HewanListScreen(
                 onHewanClick = { id -> navController.navigate(Routes.hewanDetail(id)) },
                 onAddClick = { navController.navigate(Routes.HEWAN_ADD) },
                 snackbarMessage = snackbarMessage,
                 onSnackbarShown = { entry.savedStateHandle[Routes.KEY_SNACKBAR] = null },
+                deletedHewanId = deletedHewanId,
+                onDeletedHandled = { entry.savedStateHandle[Routes.KEY_DELETED_ID] = null },
             )
         }
 
@@ -99,6 +105,13 @@ fun AppNavHost(sessionManager: SessionManager) {
                 onEditClick = { id -> navController.navigate(Routes.hewanEdit(id)) },
                 snackbarMessage = snackbarMessage,
                 onSnackbarShown = { entry.savedStateHandle[Routes.KEY_SNACKBAR] = null },
+                onDeleted = { id, message ->
+                    // Titip pesan + id yang dihapus ke layar daftar, lalu kembali ke sana.
+                    val listEntry = navController.getBackStackEntry(Routes.HEWAN_LIST)
+                    listEntry.savedStateHandle[Routes.KEY_SNACKBAR] = message
+                    listEntry.savedStateHandle[Routes.KEY_DELETED_ID] = id
+                    navController.popBackStack(Routes.HEWAN_LIST, inclusive = false)
+                },
             )
         }
 

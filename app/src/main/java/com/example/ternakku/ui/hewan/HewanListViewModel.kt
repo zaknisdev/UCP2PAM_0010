@@ -36,6 +36,15 @@ class HewanListViewModel(private val hewanRepository: HewanRepository) : ViewMod
         fetchHewan()
     }
 
+    // Buang hewan yang baru dihapus dari list yang sedang tampil, supaya langsung hilang
+    // tanpa menunggu respons server (data server tetap dimuat ulang lewat ON_RESUME).
+    fun removeHewan(id: Int) {
+        val state = _uiState.value
+        if (state is HewanListUiState.Success) {
+            _uiState.value = HewanListUiState.Success(state.hewan.filter { it.id != id })
+        }
+    }
+
     private fun fetchHewan() {
         loadJob?.cancel() // batalkan request lama supaya hasilnya tidak saling timpa
         loadJob = viewModelScope.launch {
