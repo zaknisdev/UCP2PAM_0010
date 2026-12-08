@@ -15,3 +15,7 @@ val Cokelat = Color(0xFF3E3A2F)
 val CokelatAbu = Color(0xFF6E6656)
 
 val Merah = Color(0xFFBA1A1A)
+
+// Warna status hewan
+val MerahMuda = Color(0xFFFFDAD6)
+val MerahTua = Color(0xFF93000A)
