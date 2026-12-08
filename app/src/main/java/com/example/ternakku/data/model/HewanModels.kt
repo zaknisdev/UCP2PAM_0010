@@ -15,11 +15,14 @@ data class Hewan(
 )
 
 // Body untuk POST hewan dan PUT hewan/{id}.
+// Sengaja TANPA nilai default: kotlinx serialization tidak mengirim field yang nilainya
+// sama dengan default. Tanpa default, semua field selalu terkirim, termasuk
+// "tanggal_lahir": null (supaya tanggal di database ikut terhapus saat edit).
 @Serializable
 data class HewanRequest(
     val nama: String,
     val jenis: String,
     val harga: Int,
-    @SerialName("tanggal_lahir") val tanggalLahir: String? = null,
-    val status: String = "tersedia",
+    @SerialName("tanggal_lahir") val tanggalLahir: String?,
+    val status: String,
 )
