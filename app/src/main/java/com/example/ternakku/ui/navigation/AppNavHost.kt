@@ -65,6 +65,8 @@ fun AppNavHost(sessionManager: SessionManager) {
         composable(Routes.REGISTER) {
             RegisterScreen(
                 onLoginClick = { navController.popBackStack() },
+                // Register dibuka dari login, jadi pop = kembali ke login.
+                onRegisterSuccess = { navController.popBackStack() },
             )
         }
 
