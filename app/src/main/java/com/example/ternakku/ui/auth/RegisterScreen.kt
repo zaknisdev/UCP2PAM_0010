@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ternakku.ui.AppViewModelProvider
 import com.example.ternakku.ui.components.LoadingButton
 import com.example.ternakku.ui.components.TernakTextField
+import com.example.ternakku.ui.components.TopBarTextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,7 +62,7 @@ fun RegisterScreen(
             TopAppBar(
                 title = { Text("Daftar") },
                 navigationIcon = {
-                    TextButton(onClick = onLoginClick) { Text("Kembali") }
+                    TopBarTextButton("Kembali", onClick = onLoginClick)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,

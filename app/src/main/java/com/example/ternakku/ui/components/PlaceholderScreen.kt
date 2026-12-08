@@ -33,7 +33,7 @@ fun PlaceholderScreen(
                 title = { Text(title) },
                 navigationIcon = {
                     if (onBack != null) {
-                        TextButton(onClick = onBack) { Text("Kembali") }
+                        TopBarTextButton("Kembali", onClick = onBack)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

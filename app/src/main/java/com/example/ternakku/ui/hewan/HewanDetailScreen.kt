@@ -52,6 +52,7 @@ import com.example.ternakku.util.formatRupiah
 import com.example.ternakku.util.formatTanggal
 import com.example.ternakku.util.hitungUmur
 import com.example.ternakku.util.parseTanggal
+import com.example.ternakku.ui.components.TopBarTextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,7 +104,7 @@ fun HewanDetailScreen(
             TopAppBar(
                 title = { Text("Detail Hewan") },
                 navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Kembali") }
+                    TopBarTextButton("Kembali", onClick = onBack)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,

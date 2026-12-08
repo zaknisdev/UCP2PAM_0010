@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ternakku.ui.AppViewModelProvider
 import com.example.ternakku.ui.components.LoadingButton
 import com.example.ternakku.ui.hewan.form.HewanForm
+import com.example.ternakku.ui.components.TopBarTextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,7 +58,7 @@ fun HewanAddScreen(
             TopAppBar(
                 title = { Text("Tambah Hewan") },
                 navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Kembali") }
+                    TopBarTextButton("Kembali", onClick = onBack)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,

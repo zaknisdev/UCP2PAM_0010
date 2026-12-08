@@ -55,6 +55,7 @@ import com.example.ternakku.ui.components.MessageView
 import com.example.ternakku.ui.components.StatusChip
 import com.example.ternakku.util.capitalizeFirst
 import com.example.ternakku.util.formatRupiah
+import com.example.ternakku.ui.components.TopBarTextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,7 +102,7 @@ fun HewanListScreen(
             TopAppBar(
                 title = { Text("Daftar Hewan") },
                 actions = {
-                    TextButton(onClick = { showLogoutDialog = true }) { Text("Keluar") }
+                    TopBarTextButton("Keluar", onClick = { showLogoutDialog = true })
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
